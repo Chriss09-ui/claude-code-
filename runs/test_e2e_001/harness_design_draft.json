@@ -1,0 +1,45 @@
+{
+  "version": "1.0",
+  "generated_at": "2026-04-24T10:22:35.860691Z",
+  "run_id": "test_e2e_001",
+  "use_case": "一个帮助用户从自然语言需求构建 agentic harness 设计的系统",
+  "primary_goal": "将模糊的用户意图转化为结构化、可执行的 harness 架构设计",
+  "scope": {
+    "inclusions": [
+      "需求分析与扩展",
+      "需求审查与质疑",
+      "架构设计",
+      "架构反审",
+      "用户审批",
+      "最终设计稿输出"
+    ],
+    "exclusions": [
+      "自动代码生成",
+      "自动部署",
+      "长期记忆存储",
+      "真实沙箱执行"
+    ]
+  },
+  "success_criteria": [
+    "用户输入一段自然语言后，系统能产出完整的 Requirement Pack",
+    "系统能自动识别需求中的模糊点和冲突",
+    "最终输出包含完整的架构设计和风险评估"
+  ],
+  "architecture": {
+    "graph_description": "V1 placeholder",
+    "state_schema_summary": {},
+    "phase_sequence": [],
+    "handoff_protocol_summary": "V1 placeholder",
+    "approval_gates": [],
+    "failure_recovery": "V1 placeholder"
+  },
+  "memory_policy_summary": "V1 placeholder",
+  "eval_strategy_summary": "V1 placeholder",
+  "design_risks": [],
+  "review_summary": {
+    "spec_review_score": "N/A",
+    "arch_review_score": "N/A",
+    "spec_recommendation": "N/A",
+    "arch_recommendation": "N/A"
+  }
+}

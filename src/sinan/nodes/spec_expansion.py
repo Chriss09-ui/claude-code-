@@ -1,0 +1,54 @@
+"""spec_expansion_node — 拓谱 (Tuopu) generates Requirement Pack."""
+from __future__ import annotations
+import json
+from ..state import HarnessBuilderState
+from ..llm import get_llm_client
+from ..prompts import get_prompt
+from ..artifacts import (
+    write_json, update_run_state, append_progress_log,
+    append_decision_log, finalize_phase,
+)
+
+
+def spec_expansion_node(state: HarnessBuilderState) -> dict:
+    update_run_state(state["run_id"], "SPEC_EXPANSION", started_at=state["started_at"])
+    append_progress_log(state["run_id"], "SPEC_EXPANSION", "Starting requirement expansion")
+
+    client = get_llm_client()
+    system = get_prompt("tuopu")
+    user = f"用户原始输入如下。请生成结构化 Requirement Pack:\n\n{state['user_raw_input']}"
+
+    raw = client.generate(system, user)
+    rp = _parse_json(raw, "requirement_pack")
+
+    write_json(state["run_id"], "requirement_pack.json", rp)
+    state["requirement_pack"] = rp
+    state["current_phase"] = "SPEC_EXPANSION"
+    state["artifact_versions"]["requirement_pack"] = "1.0"
+
+    append_progress_log(state["run_id"], "SPEC_EXPANSION", "Requirement Pack generated")
+    append_decision_log(state["run_id"], {
+        "phase": "SPEC_EXPANSION",
+        "type": "artifact_generated",
+        "content": "Generated Requirement Pack",
+        "rationale": "Used Tuopu (Spec Expander) LLM agent",
+    })
+    finalize_phase(state["run_id"])
+
+    return state
+
+
+def _parse_json(raw: str, artifact_name: str) -> dict:
+    """Strip markdown fences and parse JSON."""
+    text = raw.strip()
+    if text.startswith("```"):
+        lines = text.split("\n")
+        text = "\n".join(lines[1:-1] if lines[-1].startswith("```") else lines[1:])
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        return {
+            "error": f"Failed to parse {artifact_name}",
+            "raw": raw[:500],
+            "parse_error": str(e),
+        }

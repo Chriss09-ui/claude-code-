@@ -1,0 +1,66 @@
+"""brief_compile_node — 契约 (Qiyue) merges supplements into User Brief Form."""
+from __future__ import annotations
+import json
+from ..state import HarnessBuilderState
+from ..llm import get_llm_client
+from ..prompts import get_prompt
+from ..artifacts import (
+    write_json, update_run_state, append_progress_log,
+    append_decision_log, finalize_phase,
+)
+from .spec_expansion import _parse_json
+
+
+def brief_compile_node(state: HarnessBuilderState) -> dict:
+    update_run_state(state["run_id"], "BRIEF_COMPILE")
+    append_progress_log(state["run_id"], "BRIEF_COMPILE", "Compiling user brief form")
+
+    client = get_llm_client()
+    system = get_prompt("qiyue")
+
+    rp = state.get("requirement_pack") or {}
+    debate = state.get("brief_debate") or {}
+    answers = state.get("user_supplements") or []
+    questions = debate.get("user_questions", [])
+
+    # 合并问题和答案
+    qa_text = "（无问题）"
+    if questions and answers:
+        pairs = []
+        for q, a in zip(questions, answers):
+            if a is not None:
+                pairs.append(f"Q: {q}\nA: {a}")
+            else:
+                pairs.append(f"Q: {q}\nA: [用户跳过]")
+        qa_text = "\n".join(pairs)
+
+    aligned = "\n".join(f"- {p}" for p in debate.get("aligned_points", [])) or "（无）"
+    remaining = "\n".join(f"- {d}" for d in debate.get("remaining_disagreements", [])) or "（无）"
+
+    user = (
+        f"Requirement Pack:\n{json.dumps(rp, indent=2, ensure_ascii=False)}\n\n"
+        f"【拓谱-诘问辩论结论】\n"
+        f"已对齐:\n{aligned}\n\n"
+        f"仍存在分歧:\n{remaining}\n\n"
+        f"【用户对辩论问题的回答】\n{qa_text}\n\n"
+        f"请合并以上所有信息，生成最终 User Brief Form。"
+    )
+
+    raw = client.generate(system, user)
+    brief = _parse_json(raw, "user_brief_form")
+
+    write_json(state["run_id"], "user_brief_form.json", brief)
+    state["user_brief_form"] = brief
+    state["current_phase"] = "BRIEF_COMPILE"
+    state["artifact_versions"]["user_brief_form"] = "1.0"
+
+    append_progress_log(state["run_id"], "BRIEF_COMPILE", "User Brief Form compiled")
+    append_decision_log(state["run_id"], {
+        "phase": "BRIEF_COMPILE",
+        "type": "artifact_generated",
+        "content": "Generated User Brief Form",
+        "rationale": "Merged requirement pack with user clarifications",
+    })
+    finalize_phase(state["run_id"])
+
+    return state

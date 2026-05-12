@@ -1,0 +1,222 @@
+{
+  "use_case_summary": "一个帮助用户从自然语言需求构建 agentic harness 设计的系统",
+  "primary_goal": "将模糊的用户意图转化为结构化、可执行的 harness 架构设计",
+  "stakeholders": [
+    "开发者",
+    "技术负责人",
+    "产品经理"
+  ],
+  "scope_inclusions": [
+    "需求分析与扩展",
+    "需求审查与质疑",
+    "架构设计",
+    "架构反审",
+    "用户审批",
+    "最终设计稿输出"
+  ],
+  "scope_exclusions": [
+    "自动代码生成",
+    "自动部署",
+    "长期记忆存储",
+    "真实沙箱执行"
+  ],
+  "success_criteria": [
+    "用户输入一段自然语言后，系统能产出完整的 Requirement Pack",
+    "系统能自动识别需求中的模糊点和冲突",
+    "最终输出包含完整的架构设计和风险评估"
+  ],
+  "assumptions": [
+    "用户具备基本的 agentic 系统概念",
+    "用户愿意在关键节点参与审批",
+    "LLM 的推理能力足以支撑需求分析和架构设计"
+  ],
+  "known_constraints": [
+    "V1 仅支持设计阶段，不含构建",
+    "需要 API key 才能使用真实 LLM",
+    "所有数据存储在本地文件系统"
+  ],
+  "persona_qualities": [
+    "谨慎",
+    "结构化",
+    "工程导向"
+  ],
+  "risk_tolerance": "conservative",
+  "sub_agent_outputs": {
+    "framework": {
+      "use_case_summary": "一个帮助用户从自然语言需求构建 agentic harness 设计的系统",
+      "primary_goal": "将模糊的用户意图转化为结构化、可执行的 harness 架构设计",
+      "stakeholders": [
+        "开发者",
+        "技术负责人",
+        "产品经理"
+      ],
+      "scope_inclusions": [
+        "需求分析与扩展",
+        "需求审查与质疑",
+        "架构设计",
+        "架构反审",
+        "用户审批",
+        "最终设计稿输出"
+      ],
+      "scope_exclusions": [
+        "自动代码生成",
+        "自动部署",
+        "长期记忆存储",
+        "真实沙箱执行"
+      ],
+      "success_criteria": [
+        "用户输入一段自然语言后，系统能产出完整的 Requirement Pack",
+        "系统能自动识别需求中的模糊点和冲突",
+        "最终输出包含完整的架构设计和风险评估"
+      ],
+      "assumptions": [
+        "用户具备基本的 agentic 系统概念",
+        "用户愿意在关键节点参与审批",
+        "LLM 的推理能力足以支撑需求分析和架构设计"
+      ],
+      "known_constraints": [
+        "V1 仅支持设计阶段，不含构建",
+        "需要 API key 才能使用真实 LLM",
+        "所有数据存储在本地文件系统"
+      ],
+      "persona_qualities": [
+        "谨慎",
+        "结构化",
+        "工程导向"
+      ],
+      "risk_tolerance": "conservative"
+    },
+    "memory_module": {
+      "use_case_summary": "一个帮助用户从自然语言需求构建 agentic harness 设计的系统",
+      "primary_goal": "将模糊的用户意图转化为结构化、可执行的 harness 架构设计",
+      "stakeholders": [
+        "开发者",
+        "技术负责人",
+        "产品经理"
+      ],
+      "scope_inclusions": [
+        "需求分析与扩展",
+        "需求审查与质疑",
+        "架构设计",
+        "架构反审",
+        "用户审批",
+        "最终设计稿输出"
+      ],
+      "scope_exclusions": [
+        "自动代码生成",
+        "自动部署",
+        "长期记忆存储",
+        "真实沙箱执行"
+      ],
+      "success_criteria": [
+        "用户输入一段自然语言后，系统能产出完整的 Requirement Pack",
+        "系统能自动识别需求中的模糊点和冲突",
+        "最终输出包含完整的架构设计和风险评估"
+      ],
+      "assumptions": [
+        "用户具备基本的 agentic 系统概念",
+        "用户愿意在关键节点参与审批",
+        "LLM 的推理能力足以支撑需求分析和架构设计"
+      ],
+      "known_constraints": [
+        "V1 仅支持设计阶段，不含构建",
+        "需要 API key 才能使用真实 LLM",
+        "所有数据存储在本地文件系统"
+      ],
+      "persona_qualities": [
+        "谨慎",
+        "结构化",
+        "工程导向"
+      ],
+      "risk_tolerance": "conservative"
+    },
+    "handoff_protocol": {
+      "use_case_summary": "一个帮助用户从自然语言需求构建 agentic harness 设计的系统",
+      "primary_goal": "将模糊的用户意图转化为结构化、可执行的 harness 架构设计",
+      "stakeholders": [
+        "开发者",
+        "技术负责人",
+        "产品经理"
+      ],
+      "scope_inclusions": [
+        "需求分析与扩展",
+        "需求审查与质疑",
+        "架构设计",
+        "架构反审",
+        "用户审批",
+        "最终设计稿输出"
+      ],
+      "scope_exclusions": [
+        "自动代码生成",
+        "自动部署",
+        "长期记忆存储",
+        "真实沙箱执行"
+      ],
+      "success_criteria": [
+        "用户输入一段自然语言后，系统能产出完整的 Requirement Pack",
+        "系统能自动识别需求中的模糊点和冲突",
+        "最终输出包含完整的架构设计和风险评估"
+      ],
+      "assumptions": [
+        "用户具备基本的 agentic 系统概念",
+        "用户愿意在关键节点参与审批",
+        "LLM 的推理能力足以支撑需求分析和架构设计"
+      ],
+      "known_constraints": [
+        "V1 仅支持设计阶段，不含构建",
+        "需要 API key 才能使用真实 LLM",
+        "所有数据存储在本地文件系统"
+      ],
+      "persona_qualities": [
+        "谨慎",
+        "结构化",
+        "工程导向"
+      ],
+      "risk_tolerance": "conservative"
+    },
+    "eval_placements": {
+      "use_case_summary": "一个帮助用户从自然语言需求构建 agentic harness 设计的系统",
+      "primary_goal": "将模糊的用户意图转化为结构化、可执行的 harness 架构设计",
+      "stakeholders": [
+        "开发者",
+        "技术负责人",
+        "产品经理"
+      ],
+      "scope_inclusions": [
+        "需求分析与扩展",
+        "需求审查与质疑",
+        "架构设计",
+        "架构反审",
+        "用户审批",
+        "最终设计稿输出"
+      ],
+      "scope_exclusions": [
+        "自动代码生成",
+        "自动部署",
+        "长期记忆存储",
+        "真实沙箱执行"
+      ],
+      "success_criteria": [
+        "用户输入一段自然语言后，系统能产出完整的 Requirement Pack",
+        "系统能自动识别需求中的模糊点和冲突",
+        "最终输出包含完整的架构设计和风险评估"
+      ],
+      "assumptions": [
+        "用户具备基本的 agentic 系统概念",
+        "用户愿意在关键节点参与审批",
+        "LLM 的推理能力足以支撑需求分析和架构设计"
+      ],
+      "known_constraints": [
+        "V1 仅支持设计阶段，不含构建",
+        "需要 API key 才能使用真实 LLM",
+        "所有数据存储在本地文件系统"
+      ],
+      "persona_qualities": [
+        "谨慎",
+        "结构化",
+        "工程导向"
+      ],
+      "risk_tolerance": "conservative"
+    }
+  }
+}
