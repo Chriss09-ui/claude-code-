@@ -60,8 +60,58 @@ def wait_brief_node(state: HarnessBuilderState) -> dict:
 
     answered = sum(1 for a in answers if a is not None)
     skipped = sum(1 for a in answers if a is None)
+    remaining_count = len(remaining)
+    unresolved_risks = remaining_count > 0 or skipped > 0
+
+    # ── 风险警告 ──
+    if unresolved_risks:
+        print("\n" + "!" * 60)
+        print("⚠  司南提醒：以下风险尚未解决")
+        print("!" * 60)
+
+        if remaining_count > 0:
+            print(f"\n  辩论中仍有 {remaining_count} 个未对齐的分歧：")
+            for d in remaining:
+                print(f"    ? {d}")
+
+        if skipped > 0:
+            print(f"\n  您跳过了 {skipped} 个必须回答的问题。")
+
+        print("\n  这些未解决的问题可能会导致后续架构设计出现偏差。")
+        print("\n  请选择后续处理方式：")
+        print("    [proceed]  带着这些风险继续（不推荐）")
+        print("    [abort]     退出，重新从头开始")
+        print()
+
+        while True:
+            choice = input("    > ").strip().lower()
+            if choice in ("proceed", "abort"):
+                break
+            print("    请输入 'proceed' 或 'abort'。")
+
+        if choice == "abort":
+            print("\n  已退出。请重新运行并认真回答这些问题后，再进入架构设计。")
+            append_decision_log(state["run_id"], {
+                "phase": "WAIT_USER_BRIEF",
+                "type": "user_aborted",
+                "content": "User chose to abort due to unresolved debate risks",
+                "rationale": f"{remaining_count} remaining disagreements, {skipped} skipped questions",
+                "risks": remaining,
+            })
+            raise KeyboardInterrupt("用户选择退出：辩论中存在未解决的关键分歧。")
+
+        # 用户选择继续，记录风险
+        append_decision_log(state["run_id"], {
+            "phase": "WAIT_USER_BRIEF",
+            "type": "user_proceeded_with_risks",
+            "content": f"User chose to proceed despite {remaining_count} unresolved disagreements and {skipped} skipped questions",
+            "rationale": "用户自愿承担风险，继续进入契约阶段",
+            "risks": remaining,
+        })
+        state["gate_flags"]["flagged_risks"] = remaining
+
     append_progress_log(state["run_id"], "WAIT_USER_BRIEF",
-                        f"User answered {answered}/{len(answers)} questions, {skipped} skipped")
+                        f"User answered {answered}/{len(answers)} questions, {skipped} skipped, {remaining_count} remaining disagreements")
     append_decision_log(state["run_id"], {
         "phase": "WAIT_USER_BRIEF",
         "type": "user_input",
