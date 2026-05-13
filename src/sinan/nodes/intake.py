@@ -1,11 +1,11 @@
 """intake_node — receive raw user input and initialize state."""
 from __future__ import annotations
-import json
 from ..state import HarnessBuilderState
 from ..artifacts import update_run_state, append_progress_log, append_decision_log
 
 
 def intake_node(state: HarnessBuilderState, user_input: str) -> dict:
+    update_run_state(state["run_id"], "INTAKE")
     state["user_raw_input"] = user_input
     state["current_phase"] = "INTAKE"
     state["messages"].append({"role": "user", "content": user_input})
