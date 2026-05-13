@@ -10,6 +10,7 @@ from .nodes import (
     brief_compile,
     architecture_draft,
     architecture_challenge,
+    arch_revise,
     approval_gate,
     wait_approval,
     final_spec,
@@ -28,6 +29,7 @@ def build_graph() -> StateGraph:
     g.add_node("brief_compile", _wrap(brief_compile.brief_compile_node))
     g.add_node("architecture_draft", _wrap(architecture_draft.architecture_draft_node))
     g.add_node("architecture_challenge", _wrap(architecture_challenge.architecture_challenge_node))
+    g.add_node("arch_revise", _wrap(arch_revise.arch_revise_node))
     g.add_node("approval_gate", _wrap(approval_gate.approval_gate_node))
     g.add_node("wait_approval", _wrap(wait_approval.wait_approval_node))
     g.add_node("final_spec", _wrap(final_spec.final_spec_node))
@@ -47,6 +49,7 @@ def build_graph() -> StateGraph:
     # ── 架构层：总工 → 逆审 → 审批门 ──
     g.add_edge("architecture_draft", "architecture_challenge")
     g.add_edge("architecture_challenge", "approval_gate")
+    g.add_edge("arch_revise", "architecture_draft")
 
     # ── 审批门条件分支 ──
     g.add_conditional_edges(
@@ -101,7 +104,7 @@ def _approval_outcome_router(state: HarnessBuilderState) -> str:
 
     if choice == "approve":
         return "final_spec"
-    return "architecture_draft"
+    return "arch_revise"
 
 
 def compile_graph() -> StateGraph:

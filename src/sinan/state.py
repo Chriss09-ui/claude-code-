@@ -30,6 +30,7 @@ class HarnessBuilderState(TypedDict):
     user_brief_form: Optional[dict]
     architecture_pack: Optional[dict]
     architecture_review: Optional[dict]
+    arch_revision_brief: Optional[dict]
     harness_design_draft: Optional[dict]
 
     # ── Gatekeeping ──
@@ -68,6 +69,7 @@ def make_initial_state(run_id: str) -> HarnessBuilderState:
         user_brief_form=None,
         architecture_pack=None,
         architecture_review=None,
+        arch_revision_brief=None,
         harness_design_draft=None,
         gate_flags=GateFlags(
             challenge_passed=False,

@@ -19,12 +19,30 @@ def architecture_draft_node(state: HarnessBuilderState) -> dict:
     brief = state.get("user_brief_form") or state.get("requirement_pack") or {}
     brief_text = json.dumps(brief, indent=2, ensure_ascii=False)
 
+    revision_brief = state.get("arch_revision_brief")
+    revision_context = ""
+    if revision_brief:
+        revision_round = revision_brief.get("revision_round", "?")
+        preserve = revision_brief.get("preserve_points", [])
+        revision_context = (
+            f"\n\n【第 {revision_round} 轮修复指令 — 请仔细阅读并针对性修复】\n"
+            f"修复概述: {revision_brief.get('revision_summary', '')}\n\n"
+            f"需要修复的具体问题:\n"
+            + "\n".join(
+                f"  - 问题: {i.get('issue', '')}\n"
+                f"    上版体现: {i.get('in_previous_design', '')}\n"
+                f"    修复指令: {i.get('fix_instruction', '')}"
+                for i in revision_brief.get("specific_issues", [])
+            )
+            + f"\n\n保持不变的部分:\n  - " + "\n  - ".join(preserve) if preserve else "\n  （无）"
+        )
+
     append_progress_log(state["run_id"], "ARCHITECTURE_DRAFT", "Calling sub-agents in parallel...")
 
     # Step 1: Call sub-agents in parallel for framework, memory, handoff, eval
     framework = _call_sub_agent(
         client, "zonggong_framework",
-        f"User Brief Form:\n{brief_text}\n\n请设计 harness 的整体框架结构。"
+        f"User Brief Form:\n{brief_text}\n{revision_context}\n\n请设计 harness 的整体框架结构。"
     )
 
     memory = _call_sub_agent(
@@ -49,6 +67,7 @@ def architecture_draft_node(state: HarnessBuilderState) -> dict:
 
     integration_user = f"""User Brief Form:
 {brief_text}
+{revision_context}
 
 Framework Design:
 {json.dumps(framework, indent=2, ensure_ascii=False)}
@@ -71,6 +90,15 @@ Evaluation Design:
 - alternative_options：考虑过的其他架构方案及其被拒绝的原因
 """
 
+    if revision_brief:
+        integration_user += (
+            f"\n\n【本轮修复重点】\n"
+            + "\n".join(
+                f"- 修复 {i.get('issue', '')}: {i.get('fix_instruction', '')}"
+                for i in revision_brief.get("specific_issues", [])
+            )
+        )
+
     raw = client.generate(integration_prompt, integration_user)
     arch = _parse_json(raw, "architecture_pack")
 
@@ -81,6 +109,15 @@ Evaluation Design:
         "handoff_protocol": handoff,
         "eval_placements": evaluation,
     }
+
+    prev_arch = state.get("architecture_pack")
+    if prev_arch and revision_brief:
+        revision_round = revision_brief.get("revision_round", "?")
+        write_json(state["run_id"], f"architecture_pack_v{revision_round}.json", prev_arch)
+        append_progress_log(
+            state["run_id"], "ARCHITECTURE_DRAFT",
+            f"Archived previous architecture_pack as v{revision_round}"
+        )
 
     write_json(state["run_id"], "architecture_pack.json", arch)
     state["architecture_pack"] = arch
