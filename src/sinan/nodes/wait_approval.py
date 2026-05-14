@@ -19,6 +19,18 @@ def wait_approval_node(state: HarnessBuilderState) -> dict:
     print(f"  审批闸门: {len(arch.get('approval_gates', []))} 处")
     print(f"  失败恢复: {arch.get('failure_recovery', '未定义')}")
 
+    print("\n【守门判断】")
+    risk_level = state.get("gate_flags", {}).get("risk_level", "unknown")
+    reasoning = state.get("gate_flags", {}).get("shoumen_reasoning", "")
+    key_concerns = state.get("gate_flags", {}).get("key_concerns", [])
+    print(f"  风险等级: {risk_level}")
+    if reasoning:
+        print(f"  判断理由: {reasoning}")
+    if key_concerns:
+        print(f"  重点关注:")
+        for c in key_concerns:
+            print(f"    · {c}")
+
     print("\n【逆审评分】")
     print(f"  评分: {review.get('challenge_score', '?')}/10")
     print(f"  建议: {review.get('recommendation', '?')}")
