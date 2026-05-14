@@ -59,7 +59,6 @@ def build_graph() -> StateGraph:
         _approval_gate_router,
         {
             "sinan_interact": "sinan_interact",
-            "final_spec": "final_spec",
         },
     )
 
@@ -87,9 +86,7 @@ def _wrap(fn):
 
 
 def _approval_gate_router(state: HarnessBuilderState) -> str:
-    if state.get("gate_flags", {}).get("needs_user_approval"):
-        return "wait_approval"
-    return "final_spec"
+    return "sinan_interact"
 
 
 def _approval_outcome_router(state: HarnessBuilderState) -> str:
