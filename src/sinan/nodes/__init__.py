@@ -10,3 +10,4 @@ from . import arch_revise
 from . import approval_gate
 from . import wait_approval
 from . import final_spec
+from . import sinan_interact

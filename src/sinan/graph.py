@@ -14,6 +14,7 @@ from .nodes import (
     approval_gate,
     wait_approval,
     final_spec,
+    sinan_interact,
 )
 
 
@@ -33,6 +34,7 @@ def build_graph() -> StateGraph:
     g.add_node("approval_gate", _wrap(approval_gate.approval_gate_node))
     g.add_node("wait_approval", _wrap(wait_approval.wait_approval_node))
     g.add_node("final_spec", _wrap(final_spec.final_spec_node))
+    g.add_node("sinan_interact", _wrap(sinan_interact.sinan_interact_node))
 
     # Entry point
     g.set_entry_point("spec_expansion")
@@ -40,8 +42,8 @@ def build_graph() -> StateGraph:
     # ── 需求层：拓谱 → 诘问 → 辩论 → 用户表单 → 契约 ──
     g.add_edge("spec_expansion", "spec_challenge")
     g.add_edge("spec_challenge", "brief_debate")
-    g.add_edge("brief_debate", "wait_brief")
-    g.add_edge("wait_brief", "brief_compile")
+    g.add_edge("brief_debate", "sinan_interact")
+    g.add_edge("sinan_interact", "brief_compile")
 
     # ── 契约后进入架构层 ──
     g.add_edge("brief_compile", "architecture_draft")
@@ -56,17 +58,17 @@ def build_graph() -> StateGraph:
         "approval_gate",
         _approval_gate_router,
         {
-            "wait_approval": "wait_approval",
+            "sinan_interact": "sinan_interact",
             "final_spec": "final_spec",
         },
     )
 
     # ── 用户审批结果路由 ──
     g.add_conditional_edges(
-        "wait_approval",
+        "sinan_interact",
         _approval_outcome_router,
         {
-            "architecture_draft": "architecture_draft",
+            "arch_revise": "arch_revise",
             "final_spec": "final_spec",
         },
     )
