@@ -1,6 +1,5 @@
 """spec_expansion_node — 拓谱 (Tuopu) generates Requirement Pack."""
 from __future__ import annotations
-import json
 from ..state import HarnessBuilderState
 from ..llm import get_llm_client
 from ..prompts import get_prompt
@@ -8,6 +7,7 @@ from ..artifacts import (
     write_json, update_run_state, append_progress_log,
     append_decision_log, finalize_phase,
 )
+from ..validation import parse_and_validate_artifact, parse_llm_json
 
 
 def spec_expansion_node(state: HarnessBuilderState) -> dict:
@@ -19,7 +19,7 @@ def spec_expansion_node(state: HarnessBuilderState) -> dict:
     user = f"用户原始输入如下。请生成结构化 Requirement Pack:\n\n{state['user_raw_input']}"
 
     raw = client.generate(system, user)
-    rp = _parse_json(raw, "requirement_pack")
+    rp = parse_and_validate_artifact(raw, "requirement_pack")
 
     write_json(state["run_id"], "requirement_pack.json", rp)
     state["requirement_pack"] = rp
@@ -39,16 +39,5 @@ def spec_expansion_node(state: HarnessBuilderState) -> dict:
 
 
 def _parse_json(raw: str, artifact_name: str) -> dict:
-    """Strip markdown fences and parse JSON."""
-    text = raw.strip()
-    if text.startswith("```"):
-        lines = text.split("\n")
-        text = "\n".join(lines[1:-1] if lines[-1].startswith("```") else lines[1:])
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError as e:
-        return {
-            "error": f"Failed to parse {artifact_name}",
-            "raw": raw[:500],
-            "parse_error": str(e),
-        }
+    """Compatibility wrapper for nodes outside the strict requirement layer."""
+    return parse_llm_json(raw, artifact_name)

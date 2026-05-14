@@ -1,8 +1,9 @@
-"""approval_gate_node — 守门 (Shoumen) evaluates the architecture review before user approval."""
+"""approval_gate_node — 守门 (Shoumen) evaluates architecture and routes based on risk_level."""
 from __future__ import annotations
 import json
 from ..state import HarnessBuilderState
 from ..llm import get_llm_client
+from ..prompts import get_prompt
 from ..artifacts import (
     update_run_state, append_progress_log, append_decision_log,
     finalize_phase,
@@ -19,24 +20,7 @@ def approval_gate_node(state: HarnessBuilderState) -> dict:
     brief = state.get("user_brief_form") or {}
 
     client = get_llm_client()
-
-    system = (
-        "你是守门（Shoumen），闸门守护者。\n"
-        "你的职责是根据逆审的完整审查结果，为即将进行的人工审批做准备。\n"
-        "你需要评估风险等级，并整理出最需要用户关注的核心问题。\n\n"
-        "评估原则：\n"
-        "- 关键看问题是否触及 harness 的核心能力（交接、容错、评估机制）\n"
-        "- 过度工程化是次要问题，不影响风险等级\n"
-        "- 缺少交接协议、失败恢复、评估钩子等核心机制是严重问题\n"
-        "- 如果 Nishen 的 recommendation 是 'reject'，风险等级应为 critical\n\n"
-        "输出格式（JSON）：\n"
-        "{\n"
-        '  "risk_level": "low | medium | high | critical",\n'
-        '  "reasoning": "评估理由，2-3句话",\n'
-        '  "key_concerns": ["最需要用户关注的1-3个核心问题"]\n'
-        "}\n\n"
-        "只输出有效 JSON。"
-    )
+    system = get_prompt("approval_gate")
 
     user = (
         f"【逆审（Nishen）审查结果】\n"
@@ -58,7 +42,7 @@ def approval_gate_node(state: HarnessBuilderState) -> dict:
         f"失败恢复策略: {arch.get('failure_recovery', '未定义')}\n\n"
         f"【用户需求契约】\n"
         f"核心目标: {brief.get('primary_goal', '未定义')}\n\n"
-        f"请评估以上信息，准备供用户审批的参考。"
+        f"请评估以上信息。"
     )
 
     raw = client.generate(system, user)
@@ -67,18 +51,20 @@ def approval_gate_node(state: HarnessBuilderState) -> dict:
     risk_level = judgment.get("risk_level", "unknown")
     reasoning = judgment.get("reasoning", "")
     key_concerns = judgment.get("key_concerns", [])
+    checklist = judgment.get("checklist", {})
 
-    state["gate_flags"]["needs_user_approval"] = True
+    state["gate_flags"]["needs_user_approval"] = risk_level != "low"
     state["gate_flags"]["risk_level"] = risk_level
     state["gate_flags"]["shoumen_reasoning"] = reasoning
     state["gate_flags"]["key_concerns"] = key_concerns
+    state["gate_flags"]["checklist"] = checklist
     state["gate_flags"]["flagged_risks"] = key_concerns
-    state["pending_interrupt"] = "user_approval"
+    state["pending_interrupt"] = "user_approval" if risk_level != "low" else None
     state["current_phase"] = "APPROVAL_GATE"
 
     append_progress_log(
         state["run_id"], "APPROVAL_GATE",
-        f"Gate: user approval required (risk_level={risk_level}, concerns={len(key_concerns)})"
+        f"Gate: risk_level={risk_level}, needs_approval={risk_level != 'low'}"
     )
     append_decision_log(state["run_id"], {
         "phase": "APPROVAL_GATE",
@@ -87,6 +73,7 @@ def approval_gate_node(state: HarnessBuilderState) -> dict:
         "rationale": reasoning,
         "risk_level": risk_level,
         "key_concerns": key_concerns,
+        "checklist": checklist,
         "challenge_score": review.get("challenge_score"),
         "nishen_recommendation": review.get("recommendation"),
     })

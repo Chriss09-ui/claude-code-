@@ -8,7 +8,7 @@ from ..artifacts import (
     write_json, update_run_state, append_progress_log,
     append_decision_log, finalize_phase,
 )
-from .spec_expansion import _parse_json
+from ..validation import parse_and_validate_artifact
 
 
 def spec_challenge_node(state: HarnessBuilderState) -> dict:
@@ -21,7 +21,7 @@ def spec_challenge_node(state: HarnessBuilderState) -> dict:
     user = f"以下是 Requirement Pack，请进行批判性审查:\n\n{rp_json}"
 
     raw = client.generate(system, user)
-    review = _parse_json(raw, "spec_review")
+    review = parse_and_validate_artifact(raw, "spec_review")
 
     write_json(state["run_id"], "spec_review.json", review)
     state["spec_review"] = review

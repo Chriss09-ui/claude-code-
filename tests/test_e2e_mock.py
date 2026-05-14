@@ -1,6 +1,6 @@
 """End-to-end mock test — runs the full pipeline with mock LLM, no user input."""
 import sys
-import os
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -16,18 +16,18 @@ def test_full_pipeline_mock(monkeypatch):
     """Full pipeline with mock LLM — no real API calls, no user input needed."""
     register_mock_responses()
 
-    # Mock input() calls to auto-respond
-    # wait_brief now asks 4 questions (from debate), then approval_gate asks 1
+    # Mock input() calls to auto-respond.
+    # Provide all four debate answers so the run does not enter the proceed/abort loop.
     inputs = iter([
         "大约每天10个任务",  # Q1: daily task volume
         "希望看到完整的架构图和每个节点描述",  # Q2: approval detail level
         "邮件告警即可",  # Q3: failure notification
-        "done",          # Q4: timeline — done answering
+        "两周内可交付",   # Q4: timeline expectation
         "approve",        # Approval gate: approve
     ])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(inputs, "done"))
 
-    run_id = "test_e2e_001"
+    run_id = f"test_e2e_{uuid.uuid4().hex[:8]}"
     state = make_initial_state(run_id)
     state = intake_node(state, "我想构建一个能自动审查代码并给出重构建议的多 agent 系统")
 

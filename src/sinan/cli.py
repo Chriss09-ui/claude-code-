@@ -15,11 +15,15 @@ from sinan.artifacts import (
 )
 from sinan.nodes.intake import intake_node
 from sinan.mock_responses import register_mock_responses
+from sinan.coding.state import make_coding_state
+from sinan.coding.graph import compile_coding_graph
+from sinan.coding.mock_responses import register_coding_mock_responses
 
 
 def main():
     # Register mock LLM responses (no-op if real LLM is configured)
     register_mock_responses()
+    register_coding_mock_responses()
 
     print("=" * 60)
     print("司南 Harness Builder — V1 垂直切片")
@@ -47,7 +51,7 @@ def main():
     print(f"\nRun ID: {run_id}")
     print(f"开始处理您的需求...\n")
 
-    # Build and run graph
+    # ── Phase 1: Design Layer ──
     graph = compile_graph()
 
     try:
@@ -58,19 +62,46 @@ def main():
         print(f"\n产出物目录: runs/{run_id}/")
         print(f"  - harness_design_final.md （最终设计稿）")
         print(f"  - requirement_pack.json （需求包）")
-        print(f"  - spec_review.json （需求审查）")
         print(f"  - architecture_pack.json （架构设计）")
-        print(f"  - architecture_review.json （架构审查）")
         print(f"  - decision_log.md （决策日志）")
         print(f"  - progress_log.md （进度日志）")
-        print(f"  - run_state.yaml （运行状态）")
-        print("\n流程结束。")
     except Exception as e:
-        print(f"\n流程异常: {e}")
+        print(f"\n设计层异常: {e}")
         append_decision_log(run_id, {
             "phase": "SYSTEM",
             "type": "error",
-            "content": f"Pipeline failed: {str(e)}",
+            "content": f"Design pipeline failed: {str(e)}",
+        })
+        raise
+
+    # ── Phase 2: Coding Layer ──
+    harness_draft = final_state.get("harness_design_draft") or {}
+
+    print("\n" + "=" * 60)
+    print("司南：进入研发层")
+    print("=" * 60)
+
+    coding_run_id = f"{run_id}_coding"
+    ensure_run_dir(coding_run_id)
+    coding_state = make_coding_state(coding_run_id, harness_draft)
+
+    coding_graph = compile_coding_graph()
+
+    try:
+        coding_final = coding_graph.invoke(coding_state)
+        print("\n" + "=" * 60)
+        print("司南：研发层完成")
+        print("=" * 60)
+        sprint_result = coding_final.get("sprint_result") or {}
+        print(f"\n总完成率: {sprint_result.get('completion_pct', 0)}%")
+        print(f"产出目录: runs/{coding_run_id}/harness/")
+        print(f"\n流程结束。")
+    except Exception as e:
+        print(f"\n研发层异常: {e}")
+        append_decision_log(coding_run_id, {
+            "phase": "SYSTEM",
+            "type": "error",
+            "content": f"Coding pipeline failed: {str(e)}",
         })
         raise
 

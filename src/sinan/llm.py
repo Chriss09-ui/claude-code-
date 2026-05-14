@@ -29,9 +29,12 @@ class MockLLMClient(LLMClient):
 
     def generate(self, system: str, user: str) -> str:
         combined = system + user
+        matched_response = None
         for trigger, response in self._responses.items():
             if trigger.lower() in combined.lower():
-                return response
+                matched_response = response
+        if matched_response is not None:
+            return matched_response
         return self._fallback_response(user)
 
     def _fallback_response(self, user: str) -> str:

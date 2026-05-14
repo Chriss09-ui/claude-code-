@@ -21,7 +21,8 @@ class HarnessBuilderState(TypedDict):
 
     # ── User Input ──
     user_raw_input: str
-    user_supplements: list[str]
+    user_supplements: list[Optional[str]]
+    user_brief_answers: list[dict]
 
     # ── Core Artifacts ──
     requirement_pack: Optional[dict]
@@ -32,6 +33,11 @@ class HarnessBuilderState(TypedDict):
     architecture_review: Optional[dict]
     arch_revision_brief: Optional[dict]
     harness_design_draft: Optional[dict]
+
+    # ── Framework Debate (Architecture Layer) ──
+    framework_design: Optional[dict]           # Round 1: Framework 初始输出
+    subagent_reviews: Optional[dict]           # Round 2: 子代理评审报告
+    framework_adjustments: Optional[dict]      # Round 3: Framework 调整记录
 
     # ── Gatekeeping ──
     gate_flags: GateFlags
@@ -63,6 +69,7 @@ def make_initial_state(run_id: str) -> HarnessBuilderState:
         current_phase="INTAKE",
         user_raw_input="",
         user_supplements=[],
+        user_brief_answers=[],
         requirement_pack=None,
         spec_review=None,
         brief_debate=None,
@@ -71,6 +78,9 @@ def make_initial_state(run_id: str) -> HarnessBuilderState:
         architecture_review=None,
         arch_revision_brief=None,
         harness_design_draft=None,
+        framework_design=None,
+        subagent_reviews=None,
+        framework_adjustments=None,
         gate_flags=GateFlags(
             challenge_passed=False,
             architecture_passed=False,

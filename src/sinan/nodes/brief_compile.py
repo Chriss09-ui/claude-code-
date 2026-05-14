@@ -8,7 +8,7 @@ from ..artifacts import (
     write_json, update_run_state, append_progress_log,
     append_decision_log, finalize_phase,
 )
-from .spec_expansion import _parse_json
+from ..validation import parse_and_validate_artifact
 
 
 def brief_compile_node(state: HarnessBuilderState) -> dict:
@@ -20,19 +20,23 @@ def brief_compile_node(state: HarnessBuilderState) -> dict:
 
     rp = state.get("requirement_pack") or {}
     debate = state.get("brief_debate") or {}
-    answers = state.get("user_supplements") or []
+    answers = state.get("user_brief_answers") or []
     questions = debate.get("user_questions", [])
 
     # 合并问题和答案
     qa_text = "（无问题）"
     if questions and answers:
         pairs = []
-        for q, a in zip(questions, answers):
-            if a is not None:
-                pairs.append(f"Q: {q}\nA: {a}")
+        for answer in answers:
+            question = answer.get("question", "")
+            response = answer.get("answer")
+            if response is not None:
+                pairs.append(f"Q: {question}\nA: {response}")
             else:
-                pairs.append(f"Q: {q}\nA: [用户跳过]")
+                pairs.append(f"Q: {question}\nA: [用户跳过]")
         qa_text = "\n".join(pairs)
+    elif questions:
+        qa_text = "\n".join(f"Q: {question}\nA: [未记录]" for question in questions)
 
     aligned = "\n".join(f"- {p}" for p in debate.get("aligned_points", [])) or "（无）"
     remaining = "\n".join(f"- {d}" for d in debate.get("remaining_disagreements", [])) or "（无）"
@@ -47,7 +51,7 @@ def brief_compile_node(state: HarnessBuilderState) -> dict:
     )
 
     raw = client.generate(system, user)
-    brief = _parse_json(raw, "user_brief_form")
+    brief = parse_and_validate_artifact(raw, "user_brief_form")
 
     write_json(state["run_id"], "user_brief_form.json", brief)
     state["user_brief_form"] = brief

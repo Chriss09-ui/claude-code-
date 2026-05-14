@@ -81,6 +81,16 @@ def ensure_run_dir(run_id: str) -> Path:
     return path
 
 
+def _load_yaml_mapping(path: Path) -> dict:
+    """Load a YAML mapping, tolerating malformed state files from previous runs."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            loaded = yaml.safe_load(f) or {}
+    except (yaml.YAMLError, OSError):
+        return {}
+    return loaded if isinstance(loaded, dict) else {}
+
+
 def write_json(
     run_id: str,
     filename: str,
@@ -163,8 +173,7 @@ def update_run_state(run_id: str, phase: str, **kwargs) -> None:
     """Append/update phase entry in run_state.yaml."""
     state_path = ensure_run_dir(run_id) / "run_state.yaml"
     if state_path.exists():
-        with open(state_path) as f:
-            state = yaml.safe_load(f) or {}
+        state = _load_yaml_mapping(state_path)
     else:
         state = {
             "run_id": run_id,
@@ -204,8 +213,7 @@ def finalize_phase(run_id: str) -> None:
     state_path = get_run_dir(run_id) / "run_state.yaml"
     if not state_path.exists():
         return
-    with open(state_path) as f:
-        state = yaml.safe_load(f) or {}
+    state = _load_yaml_mapping(state_path)
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     for h in state.get("phase_history", []):

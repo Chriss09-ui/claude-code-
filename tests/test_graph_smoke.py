@@ -24,12 +24,16 @@ def test_graph_has_expected_nodes():
         "spec_expansion",
         "spec_challenge",
         "brief_debate",
-        "wait_brief",
+        "sinan_debrief",
         "brief_compile",
-        "architecture_draft",
+        "framework_design",
+        "subagent_review",
+        "framework_adjust",
+        "zonggong_integrate",
         "architecture_challenge",
+        "arch_revise",
         "approval_gate",
-        "wait_approval",
+        "sinan_approval",
         "final_spec",
     }
     assert expected.issubset(nodes), f"Missing nodes: {expected - nodes}"
@@ -37,15 +41,11 @@ def test_graph_has_expected_nodes():
 
 def test_graph_has_conditional_edges():
     """Graph should have conditional edges (verified by compiling with branching)."""
-    # LangGraph conditional edges are compiled into the graph.
-    # If the graph compiles without error and has both branching nodes,
-    # conditional edges are implicitly validated.
     graph = compile_graph()
     nodes = set(graph.nodes)
     assert "approval_gate" in nodes  # conditional branch node
-    assert "brief_debate" in nodes  # new debate node
-    assert "wait_brief" in nodes     # branch target
-    assert "wait_approval" in nodes  # branch target
+    assert "brief_debate" in nodes   # new debate node
+    assert "sinan_approval" in nodes  # approval gate target
 
 
 def test_initial_state():
@@ -71,7 +71,7 @@ def test_state_schema_fields():
     state: HarnessBuilderState = make_initial_state("test_run_003")
     required_fields = [
         "run_id", "started_at", "current_phase",
-        "user_raw_input", "user_supplements",
+        "user_raw_input", "user_supplements", "user_brief_answers",
         "requirement_pack", "spec_review", "user_brief_form",
         "architecture_pack", "architecture_review", "harness_design_draft",
         "gate_flags", "decision_log", "progress_log",
