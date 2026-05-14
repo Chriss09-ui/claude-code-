@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from ..state import HarnessBuilderState
 from ..artifacts import (
     write_json, write_md, update_run_state, append_progress_log,
-    append_decision_log, finalize_phase,
+    append_decision_log, finalize_phase, get_artifact_summary,
 )
 
 
@@ -45,6 +45,7 @@ def final_spec_node(state: HarnessBuilderState) -> dict:
             "spec_recommendation": state.get("spec_review", {}).get("recommendation", "N/A"),
             "arch_recommendation": review.get("recommendation", "N/A"),
         },
+        "artifact_version_summary": get_artifact_summary(state["run_id"]),
     }
 
     write_json(state["run_id"], "harness_design_draft.json", draft)
@@ -135,16 +136,41 @@ def _render_markdown(draft: dict, state: HarnessBuilderState) -> str:
     for r in draft["design_risks"]:
         md += f"| 设计风险 | {r} |\n"
 
+    spec_score = draft["review_summary"]["spec_review_score"]
+    spec_rec = draft["review_summary"]["spec_recommendation"]
+    arch_score = draft["review_summary"]["arch_review_score"]
+    arch_rec = draft["review_summary"]["arch_recommendation"]
+
     md += f"""
+
 ---
 
 ## 五、审查摘要
 
 | 审查项 | 评分 | 建议 |
 |--------|------|------|
-| 需求审查 | {draft['review_summary']['spec_review_score']}/10 | {draft['review_summary']['spec_recommendation']} |
-| 架构审查 | {draft['review_summary']['arch_review_score']}/10 | {draft['review_summary']['arch_recommendation']} |
+| 需求审查 | {spec_score}/10 | {spec_rec} |
+| 架构审查 | {arch_score}/10 | {arch_rec} |
 
+---
+
+## 六、Artifact 版本历史
+
+"""
+    version_summary = draft.get("artifact_version_summary", {})
+    if version_summary:
+        for artifact, info in version_summary.items():
+            versions = info.get("versions", [])
+            if len(versions) > 1:
+                md += f"**{artifact}** — 共 {info['total_versions']} 个版本\n"
+                md += "| 版本 | 文件 |\n|--------|------|\n"
+                for v in sorted(versions):
+                    md += f"| v{v} | {artifact}_v{v}.json |\n"
+                md += "\n"
+    else:
+        md += "无多版本历史。\n"
+
+    md += """
 ---
 
 *本设计稿由司南 Harness Builder 自动生成。*

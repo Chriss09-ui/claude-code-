@@ -6,7 +6,7 @@ from ..llm import get_llm_client
 from ..prompts import get_prompt
 from ..artifacts import (
     write_json, update_run_state, append_progress_log,
-    append_decision_log, finalize_phase,
+    append_decision_log, finalize_phase, get_artifact_summary,
 )
 from .spec_expansion import _parse_json
 
@@ -110,21 +110,24 @@ Evaluation Design:
         "eval_placements": evaluation,
     }
 
-    prev_arch = state.get("architecture_pack")
-    if prev_arch and revision_brief:
-        revision_round = revision_brief.get("revision_round", "?")
-        write_json(state["run_id"], f"architecture_pack_v{revision_round}.json", prev_arch)
-        append_progress_log(
-            state["run_id"], "ARCHITECTURE_DRAFT",
-            f"Archived previous architecture_pack as v{revision_round}"
-        )
+    # Versioned write: if architecture_pack.json already exists, archive old version first
+    revision_round = revision_brief.get("revision_round", "?") if revision_brief else None
+    version_note = f"Archived before round {revision_round} revision" if revision_round else ""
+    write_json(state["run_id"], "architecture_pack.json", arch, versioned=True, version_note=version_note)
 
-    write_json(state["run_id"], "architecture_pack.json", arch)
     state["architecture_pack"] = arch
     state["current_phase"] = "ARCHITECTURE_DRAFT"
-    state["artifact_versions"]["architecture_pack"] = "1.0"
 
-    append_progress_log(state["run_id"], "ARCHITECTURE_DRAFT", "Architecture Pack generated")
+    from ..artifacts import get_artifact_summary
+    version_info = get_artifact_summary(state["run_id"])
+    arch_versions = version_info.get("architecture_pack", {})
+    arch_version_count = arch_versions.get("total_versions", 0)
+    arch_current = arch_versions.get("current_version", "?")
+
+    append_progress_log(
+        state["run_id"], "ARCHITECTURE_DRAFT",
+        f"Architecture Pack generated (version {arch_current}, total versions: {arch_version_count})"
+    )
     append_decision_log(state["run_id"], {
         "phase": "ARCHITECTURE_DRAFT",
         "type": "artifact_generated",
